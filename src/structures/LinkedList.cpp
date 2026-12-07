@@ -43,6 +43,36 @@ void LinkedList::insererFin(int valeur)
     taille++;
 }
 
+
+void LinkedList::insererPosition(int position, int valeur)
+{
+    if (position < 0 || position > taille)
+        return;
+
+    if (position == 0)
+    {
+        insererDebut(valeur);
+        return;
+    }
+
+    if (position == taille)
+    {
+        insererFin(valeur);
+        return;
+    }
+
+    NoeudListe* nouveau = new NoeudListe(valeur);
+    NoeudListe* courant = tete;
+
+    for (int i = 0; i < position - 1; i++)
+        courant = courant->suivant;
+
+    nouveau->suivant = courant->suivant;
+    courant->suivant = nouveau;
+
+    taille++;
+}
+
 bool LinkedList::supprimer(int position)
 {
     if (position < 0 || position >= taille)

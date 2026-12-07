@@ -17,6 +17,7 @@ public:
 
     void insererDebut(int valeur);
     void insererFin(int valeur);
+    void insererPosition(int position, int valeur);
     bool supprimer(int position);
     int rechercher(int valeur) const;
     void afficher() const;

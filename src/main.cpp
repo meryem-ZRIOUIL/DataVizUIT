@@ -136,11 +136,12 @@ void menuLinkedList()
         cout << "\n========== LINKED LIST MENU ==========\n";
         cout << "1. Insert at beginning\n";
         cout << "2. Insert at end\n";
-        cout << "3. Delete\n";
-        cout << "4. Search\n";
-        cout << "5. Display\n";
-        cout << "6. Show size\n";
-        cout << "7. Clear\n";
+        cout << "3. Insert at position\n";
+        cout << "4. Delete\n";
+        cout << "5. Search\n";
+        cout << "6. Display\n";
+        cout << "7. Show size\n";
+        cout << "8. Clear\n";
         cout << "0. Back\n";
 
         choix = lireEntier("Choice: ");
@@ -166,16 +167,30 @@ void menuLinkedList()
             case 3:
             {
                 int position = lireEntier("Position: ");
+                int valeur = lireEntier("Value: ");
+
+                if (position < 0 || position > liste.getTaille())
+                    cout << "Invalid position!\n";
+                else
+                {
+                    liste.insererPosition(position, valeur);
+                    cout << "Inserted at position successfully!\n";
+                }
+                break;
+            }
+
+            case 4:
+            {
+                int position = lireEntier("Position: ");
 
                 if (liste.supprimer(position))
                     cout << "Deleted successfully!\n";
                 else
                     cout << "Invalid position!\n";
-
                 break;
             }
 
-            case 4:
+            case 5:
             {
                 int valeur = lireEntier("Value to search: ");
                 int position = liste.rechercher(valeur);
@@ -184,19 +199,18 @@ void menuLinkedList()
                     cout << "Found at position: " << position << '\n';
                 else
                     cout << "Value not found!\n";
-
                 break;
             }
 
-            case 5:
+            case 6:
                 liste.afficher();
                 break;
 
-            case 6:
+            case 7:
                 cout << "Size: " << liste.getTaille() << '\n';
                 break;
 
-            case 7:
+            case 8:
                 liste.vider();
                 cout << "List cleared!\n";
                 break;
