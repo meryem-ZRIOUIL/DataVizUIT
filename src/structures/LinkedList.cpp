@@ -1,0 +1,120 @@
+#include "dataviz/structures/LinkedList.h"
+#include <iostream>
+
+LinkedList::LinkedList()
+{
+    tete = nullptr;
+    taille = 0;
+}
+
+LinkedList::~LinkedList()
+{
+    vider();
+}
+
+void LinkedList::insererDebut(int valeur)
+{
+    NoeudListe* nouveau = new NoeudListe(valeur);
+
+    nouveau->suivant = tete;
+    tete = nouveau;
+
+    taille++;
+}
+
+void LinkedList::insererFin(int valeur)
+{
+    NoeudListe* nouveau = new NoeudListe(valeur);
+
+    if (tete == nullptr)
+    {
+        tete = nouveau;
+    }
+    else
+    {
+        NoeudListe* courant = tete;
+
+        while (courant->suivant != nullptr)
+            courant = courant->suivant;
+
+        courant->suivant = nouveau;
+    }
+
+    taille++;
+}
+
+bool LinkedList::supprimer(int position)
+{
+    if (position < 0 || position >= taille)
+        return false;
+
+    NoeudListe* temporaire = tete;
+
+    if (position == 0)
+    {
+        tete = tete->suivant;
+        delete temporaire;
+        taille--;
+        return true;
+    }
+
+    NoeudListe* precedent = nullptr;
+
+    for (int i = 0; i < position; i++)
+    {
+        precedent = temporaire;
+        temporaire = temporaire->suivant;
+    }
+
+    precedent->suivant = temporaire->suivant;
+
+    delete temporaire;
+    taille--;
+
+    return true;
+}
+
+int LinkedList::rechercher(int valeur) const
+{
+    NoeudListe* courant = tete;
+    int position = 0;
+
+    while (courant != nullptr)
+    {
+        if (courant->valeur == valeur)
+            return position;
+
+        courant = courant->suivant;
+        position++;
+    }
+
+    return -1;
+}
+
+void LinkedList::afficher() const
+{
+    NoeudListe* courant = tete;
+
+    std::cout << "HEAD -> ";
+
+    while (courant != nullptr)
+    {
+        std::cout << courant->valeur << " -> ";
+        courant = courant->suivant;
+    }
+
+    std::cout << "NULL\n";
+}
+
+void LinkedList::vider()
+{
+    while (tete != nullptr)
+    {
+        NoeudListe* temporaire = tete;
+        tete = tete->suivant;
+
+        delete temporaire;
+    }
+
+    taille = 0;
+}

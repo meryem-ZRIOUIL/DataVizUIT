@@ -1,0 +1,24 @@
+#pragma once
+
+#include "dataviz/structures/StructureDonnees.h"
+#include "dataviz/structures/NoeudListe.h"
+
+class LinkedList : public StructureDonnees
+{
+private:
+    NoeudListe* tete;
+
+public:
+    LinkedList();
+    ~LinkedList() override;
+
+    LinkedList(const LinkedList&) = delete;
+    LinkedList& operator=(const LinkedList&) = delete;
+
+    void insererDebut(int valeur);
+    void insererFin(int valeur);
+    bool supprimer(int position);
+    int rechercher(int valeur) const;
+    void afficher() const;
+    void vider() override;
+};

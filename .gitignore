@@ -7,3 +7,9 @@ cmake-build-*/
 .vscode/
 .idea/
 .DS_Store
+
+# Compiled executable
+DataVizUIT
+
+# Backup files
+*.backup
