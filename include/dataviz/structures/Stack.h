@@ -14,4 +14,7 @@ public:
     int peek() const;
     void afficher() const;
     void vider() override;
+
+    // Index 0 = bottom of the stack, last index = top.
+    const std::vector<int>& getElements() const;
 };

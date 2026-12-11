@@ -16,4 +16,6 @@ public:
     void echanger(int i, int j);
     void vider() override;
     void afficher() const;
+
+    const std::vector<int>& getElements() const;
 };

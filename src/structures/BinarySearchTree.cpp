@@ -180,3 +180,44 @@ void BinarySearchTree::vider()
     racine = nullptr;
     taille = 0;
 }
+
+const NoeudArbre* BinarySearchTree::getRacine() const
+{
+    return racine;
+}
+
+std::vector<int> BinarySearchTree::cheminRecherche(int valeur) const
+{
+    std::vector<int> chemin;
+    const NoeudArbre* courant = racine;
+
+    while (courant != nullptr)
+    {
+        chemin.push_back(courant->valeur);
+
+        if (valeur == courant->valeur)
+            break;
+
+        courant = valeur < courant->valeur ? courant->gauche : courant->droite;
+    }
+
+    return chemin;
+}
+
+void BinarySearchTree::parcoursInfixeRecursif(
+    const NoeudArbre* noeud, std::vector<int>& resultat) const
+{
+    if (noeud == nullptr)
+        return;
+
+    parcoursInfixeRecursif(noeud->gauche, resultat);
+    resultat.push_back(noeud->valeur);
+    parcoursInfixeRecursif(noeud->droite, resultat);
+}
+
+std::vector<int> BinarySearchTree::parcoursInfixe() const
+{
+    std::vector<int> resultat;
+    parcoursInfixeRecursif(racine, resultat);
+    return resultat;
+}

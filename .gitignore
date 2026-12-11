@@ -1,15 +1,7 @@
 build/
 cmake-build-*/
-*.o
-*.a
-*.so
-*.exe
+out/
+.vs/
 .vscode/
 .idea/
-.DS_Store
-
-# Compiled executable
-DataVizUIT
-
-# Backup files
-*.backup
+*.exe

@@ -37,6 +37,11 @@ void Stack::afficher() const
     std::cout << "BOTTOM\n";
 }
 
+const std::vector<int>& Stack::getElements() const
+{
+    return elements;
+}
+
 void Stack::vider()
 {
     elements.clear();

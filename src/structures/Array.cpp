@@ -61,6 +61,11 @@ void Array::vider()
     taille = 0;
 }
 
+const std::vector<int>& Array::getElements() const
+{
+    return elements;
+}
+
 // Affichage
 void Array::afficher() const
 {

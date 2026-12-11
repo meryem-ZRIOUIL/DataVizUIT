@@ -19,7 +19,10 @@ public:
     void insererFin(int valeur);
     void insererPosition(int position, int valeur);
     bool supprimer(int position);
+    int obtenir(int position) const;
     int rechercher(int valeur) const;
     void afficher() const;
     void vider() override;
+
+    const NoeudListe* getTete() const;
 };
