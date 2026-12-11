@@ -14,4 +14,7 @@ public:
     int front() const;
     void afficher() const;
     void vider() override;
+
+    // Index 0 = front of the queue, last index = rear.
+    const std::deque<int>& getElements() const;
 };

@@ -37,6 +37,11 @@ void Queue::afficher() const
     std::cout << "REAR\n";
 }
 
+const std::deque<int>& Queue::getElements() const
+{
+    return elements;
+}
+
 void Queue::vider()
 {
     elements.clear();

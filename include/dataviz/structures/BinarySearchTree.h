@@ -3,6 +3,8 @@
 #include "dataviz/structures/StructureDonnees.h"
 #include "dataviz/structures/NoeudArbre.h"
 
+#include <vector>
+
 class BinarySearchTree : public StructureDonnees
 {
 private:
@@ -16,6 +18,7 @@ private:
     void afficherInfixeRecursif(NoeudArbre* noeud) const;
     void afficherRecursif(NoeudArbre* noeud, int niveau) const;
     void viderRecursif(NoeudArbre* noeud);
+    void parcoursInfixeRecursif(const NoeudArbre* noeud, std::vector<int>& resultat) const;
 
 public:
     BinarySearchTree();
@@ -32,4 +35,12 @@ public:
     void afficher() const;
 
     void vider() override;
+
+    const NoeudArbre* getRacine() const;
+
+    // Values compared while searching for `valeur`, from the root downwards.
+    // The last value equals `valeur` only if it is in the tree.
+    std::vector<int> cheminRecherche(int valeur) const;
+
+    std::vector<int> parcoursInfixe() const;
 };

@@ -1,5 +1,6 @@
 #include "dataviz/structures/LinkedList.h"
 #include <iostream>
+#include <stdexcept>
 
 LinkedList::LinkedList()
 {
@@ -42,7 +43,6 @@ void LinkedList::insererFin(int valeur)
 
     taille++;
 }
-
 
 void LinkedList::insererPosition(int position, int valeur)
 {
@@ -102,6 +102,24 @@ bool LinkedList::supprimer(int position)
     taille--;
 
     return true;
+}
+
+int LinkedList::obtenir(int position) const
+{
+    if (position < 0 || position >= taille)
+        throw std::out_of_range("Position invalide");
+
+    const NoeudListe* courant = tete;
+
+    for (int i = 0; i < position; i++)
+        courant = courant->suivant;
+
+    return courant->valeur;
+}
+
+const NoeudListe* LinkedList::getTete() const
+{
+    return tete;
 }
 
 int LinkedList::rechercher(int valeur) const

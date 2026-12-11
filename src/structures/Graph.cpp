@@ -1,27 +1,45 @@
 #include "dataviz/structures/Graph.h"
 
-#include <iostream>
-#include <queue>
-#include <stack>
 #include <algorithm>
-#include <limits>
 #include <functional>
-#include <unordered_set>
+#include <iostream>
+#include <limits>
+#include <queue>
+#include <set>
+#include <stack>
 
-bool Graph::ajouterSommet(int sommet)
+bool Graph::ajouterSommet(int id, float x, float y)
 {
-    if (contientSommet(sommet))
+    if (contientSommet(id))
         return false;
 
-    adjacence[sommet] = {};
+    sommets.push_back(std::make_unique<Sommet>(id, x, y));
     taille++;
 
     return true;
 }
 
-bool Graph::contientSommet(int sommet) const
+bool Graph::supprimerSommet(int id)
 {
-    return adjacence.find(sommet) != adjacence.end();
+    auto it = std::find_if(sommets.begin(), sommets.end(),
+        [id](const auto& sommet) { return sommet->id == id; });
+
+    if (it == sommets.end())
+        return false;
+
+    // Edges first: they hold non-owning pointers to the vertex.
+    aretes.erase(
+        std::remove_if(aretes.begin(), aretes.end(),
+            [id](const auto& arete)
+            {
+                return arete->source->id == id || arete->destination->id == id;
+            }),
+        aretes.end());
+
+    sommets.erase(it);
+    taille--;
+
+    return true;
 }
 
 bool Graph::ajouterArete(int source, int destination, int poids)
@@ -29,78 +47,232 @@ bool Graph::ajouterArete(int source, int destination, int poids)
     if (poids < 0 || source == destination)
         return false;
 
-    if (!contientSommet(source) || !contientSommet(destination))
+    Sommet* s = rechercherSommet(source);
+    Sommet* d = rechercherSommet(destination);
+
+    if (s == nullptr || d == nullptr || contientArete(source, destination))
         return false;
 
-    for (const auto& voisin : adjacence[source])
-    {
-        if (voisin.first == destination)
-            return false;
-    }
-
-    adjacence[source].push_back({destination, poids});
-    adjacence[destination].push_back({source, poids});
-
+    aretes.push_back(std::make_unique<Arete>(s, d, poids));
     return true;
 }
 
 bool Graph::supprimerArete(int source, int destination)
 {
-    if (!contientSommet(source) || !contientSommet(destination))
+    auto it = std::find_if(aretes.begin(), aretes.end(),
+        [source, destination](const auto& arete)
+        {
+            return arete->source->id == source && arete->destination->id == destination;
+        });
+
+    if (it == aretes.end())
         return false;
 
-    auto& voisinsSource = adjacence[source];
-    auto& voisinsDestination = adjacence[destination];
+    aretes.erase(it);
+    return true;
+}
 
-    auto ancienneTaille = voisinsSource.size();
+bool Graph::contientSommet(int id) const
+{
+    return rechercherSommet(id) != nullptr;
+}
 
-    voisinsSource.erase(
-        std::remove_if(voisinsSource.begin(), voisinsSource.end(),
-            [destination](const auto& voisin)
-            {
-                return voisin.first == destination;
-            }),
-        voisinsSource.end()
-    );
+bool Graph::contientArete(int source, int destination) const
+{
+    return std::any_of(aretes.begin(), aretes.end(),
+        [source, destination](const auto& arete)
+        {
+            return arete->source->id == source && arete->destination->id == destination;
+        });
+}
 
-    if (voisinsSource.size() == ancienneTaille)
+Sommet* Graph::rechercherSommet(int id)
+{
+    for (auto& sommet : sommets)
+    {
+        if (sommet->id == id)
+            return sommet.get();
+    }
+
+    return nullptr;
+}
+
+const Sommet* Graph::rechercherSommet(int id) const
+{
+    for (const auto& sommet : sommets)
+    {
+        if (sommet->id == id)
+            return sommet.get();
+    }
+
+    return nullptr;
+}
+
+bool Graph::deplacerSommet(int id, float x, float y)
+{
+    Sommet* sommet = rechercherSommet(id);
+
+    if (sommet == nullptr)
         return false;
 
-    voisinsDestination.erase(
-        std::remove_if(voisinsDestination.begin(), voisinsDestination.end(),
-            [source](const auto& voisin)
-            {
-                return voisin.first == source;
-            }),
-        voisinsDestination.end()
-    );
+    sommet->x = x;
+    sommet->y = y;
 
     return true;
 }
 
-bool Graph::supprimerSommet(int sommet)
+const std::vector<std::unique_ptr<Sommet>>& Graph::getSommets() const
 {
-    if (!contientSommet(sommet))
-        return false;
+    return sommets;
+}
 
-    for (const auto& voisin : adjacence[sommet])
+const std::vector<std::unique_ptr<Arete>>& Graph::getAretes() const
+{
+    return aretes;
+}
+
+int Graph::getNombreAretes() const
+{
+    return static_cast<int>(aretes.size());
+}
+
+std::vector<std::pair<int, int>> Graph::obtenirVoisins(int id) const
+{
+    std::vector<std::pair<int, int>> voisins;
+
+    for (const auto& arete : aretes)
     {
-        auto& voisins = adjacence[voisin.first];
-
-        voisins.erase(
-            std::remove_if(voisins.begin(), voisins.end(),
-                [sommet](const auto& element)
-                {
-                    return element.first == sommet;
-                }),
-            voisins.end()
-        );
+        if (arete->source->id == id)
+            voisins.push_back({arete->destination->id, arete->poids});
     }
 
-    adjacence.erase(sommet);
-    taille--;
+    std::sort(voisins.begin(), voisins.end());
+    return voisins;
+}
 
-    return true;
+ResultatParcours Graph::BFS(int depart) const
+{
+    ResultatParcours resultat;
+
+    if (!contientSommet(depart))
+        return resultat;
+
+    std::queue<int> file;
+    std::set<int> visites;
+
+    file.push(depart);
+    visites.insert(depart);
+
+    while (!file.empty())
+    {
+        int courant = file.front();
+        file.pop();
+
+        resultat.ordre.push_back(courant);
+
+        for (const auto& voisin : obtenirVoisins(courant))
+        {
+            if (visites.insert(voisin.first).second)
+            {
+                resultat.aretesArbre.push_back({courant, voisin.first});
+                file.push(voisin.first);
+            }
+        }
+    }
+
+    return resultat;
+}
+
+ResultatParcours Graph::DFS(int depart) const
+{
+    ResultatParcours resultat;
+
+    if (!contientSommet(depart))
+        return resultat;
+
+    // (vertex, parent); parent is meaningless for the start vertex.
+    std::stack<std::pair<int, int>> pile;
+    std::set<int> visites;
+
+    pile.push({depart, depart});
+
+    while (!pile.empty())
+    {
+        auto [courant, parent] = pile.top();
+        pile.pop();
+
+        if (!visites.insert(courant).second)
+            continue;
+
+        resultat.ordre.push_back(courant);
+
+        if (courant != depart)
+            resultat.aretesArbre.push_back({parent, courant});
+
+        auto voisins = obtenirVoisins(courant);
+
+        // Pushed in reverse so the smallest neighbour is explored first.
+        for (auto it = voisins.rbegin(); it != voisins.rend(); ++it)
+        {
+            if (visites.find(it->first) == visites.end())
+                pile.push({it->first, courant});
+        }
+    }
+
+    return resultat;
+}
+
+ResultatDijkstra Graph::Dijkstra(int depart) const
+{
+    ResultatDijkstra resultat;
+
+    if (!contientSommet(depart))
+        return resultat;
+
+    const int INFINI = std::numeric_limits<int>::max();
+
+    std::map<int, int> distances;
+    std::map<int, int> predecesseurs;
+
+    for (const auto& sommet : sommets)
+        distances[sommet->id] = INFINI;
+
+    distances[depart] = 0;
+
+    using Element = std::pair<int, int>;
+    std::priority_queue<Element, std::vector<Element>, std::greater<Element>> file;
+
+    file.push({0, depart});
+
+    while (!file.empty())
+    {
+        auto [distance, courant] = file.top();
+        file.pop();
+
+        if (distance != distances[courant])
+            continue;
+
+        for (const auto& [destination, poids] : obtenirVoisins(courant))
+        {
+            if (distance <= INFINI - poids && distance + poids < distances[destination])
+            {
+                distances[destination] = distance + poids;
+                predecesseurs[destination] = courant;
+                file.push({distances[destination], destination});
+            }
+        }
+    }
+
+    for (const auto& [sommet, distance] : distances)
+    {
+        if (distance != INFINI)
+            resultat.distances[sommet] = distance;
+    }
+
+    for (const auto& [sommet, predecesseur] : predecesseurs)
+        resultat.aretesArbre.push_back({predecesseur, sommet});
+
+    return resultat;
 }
 
 void Graph::afficher() const
@@ -111,177 +283,27 @@ void Graph::afficher() const
         return;
     }
 
-    std::cout << "\nGraph adjacency list:\n";
+    std::vector<int> ids;
 
-    std::vector<int> sommets;
+    for (const auto& sommet : sommets)
+        ids.push_back(sommet->id);
 
-    for (const auto& element : adjacence)
-        sommets.push_back(element.first);
+    std::sort(ids.begin(), ids.end());
 
-    std::sort(sommets.begin(), sommets.end());
-
-    for (int sommet : sommets)
+    for (int id : ids)
     {
-        std::cout << sommet << " -> ";
+        std::cout << id << " -> ";
 
-        auto voisins = adjacence.at(sommet);
-
-        std::sort(voisins.begin(), voisins.end());
-
-        for (const auto& voisin : voisins)
-            std::cout << "(" << voisin.first
-                      << ", poids: " << voisin.second << ") ";
+        for (const auto& [destination, poids] : obtenirVoisins(id))
+            std::cout << "(" << destination << ", poids: " << poids << ") ";
 
         std::cout << '\n';
     }
 }
 
-void Graph::BFS(int depart) const
-{
-    if (!contientSommet(depart))
-    {
-        std::cout << "Starting vertex not found.\n";
-        return;
-    }
-
-    std::queue<int> file;
-    std::unordered_set<int> visites;
-
-    file.push(depart);
-    visites.insert(depart);
-
-    std::cout << "BFS: ";
-
-    while (!file.empty())
-    {
-        int courant = file.front();
-        file.pop();
-
-        std::cout << courant << " ";
-
-        auto voisins = adjacence.at(courant);
-        std::sort(voisins.begin(), voisins.end());
-
-        for (const auto& voisin : voisins)
-        {
-            if (visites.insert(voisin.first).second)
-                file.push(voisin.first);
-        }
-    }
-
-    std::cout << '\n';
-}
-
-void Graph::DFS(int depart) const
-{
-    if (!contientSommet(depart))
-    {
-        std::cout << "Starting vertex not found.\n";
-        return;
-    }
-
-    std::stack<int> pile;
-    std::unordered_set<int> visites;
-
-    pile.push(depart);
-
-    std::cout << "DFS: ";
-
-    while (!pile.empty())
-    {
-        int courant = pile.top();
-        pile.pop();
-
-        if (!visites.insert(courant).second)
-            continue;
-
-        std::cout << courant << " ";
-
-        auto voisins = adjacence.at(courant);
-        std::sort(voisins.rbegin(), voisins.rend());
-
-        for (const auto& voisin : voisins)
-        {
-            if (visites.find(voisin.first) == visites.end())
-                pile.push(voisin.first);
-        }
-    }
-
-    std::cout << '\n';
-}
-
-void Graph::Dijkstra(int depart) const
-{
-    if (!contientSommet(depart))
-    {
-        std::cout << "Starting vertex not found.\n";
-        return;
-    }
-
-    const int INFINI = std::numeric_limits<int>::max();
-
-    std::unordered_map<int, int> distances;
-
-    for (const auto& element : adjacence)
-        distances[element.first] = INFINI;
-
-    distances[depart] = 0;
-
-    using Element = std::pair<int, int>;
-
-    std::priority_queue<
-        Element,
-        std::vector<Element>,
-        std::greater<Element>
-    > file;
-
-    file.push({0, depart});
-
-    while (!file.empty())
-    {
-        int distance = file.top().first;
-        int courant = file.top().second;
-        file.pop();
-
-        if (distance != distances[courant])
-            continue;
-
-        for (const auto& voisin : adjacence.at(courant))
-        {
-            int destination = voisin.first;
-            int poids = voisin.second;
-
-            if (distance <= INFINI - poids &&
-                distance + poids < distances[destination])
-            {
-                distances[destination] = distance + poids;
-                file.push({distances[destination], destination});
-            }
-        }
-    }
-
-    std::vector<int> sommets;
-
-    for (const auto& element : adjacence)
-        sommets.push_back(element.first);
-
-    std::sort(sommets.begin(), sommets.end());
-
-    std::cout << "Shortest distances from " << depart << ":\n";
-
-    for (int sommet : sommets)
-    {
-        std::cout << depart << " -> " << sommet << " : ";
-
-        if (distances[sommet] == INFINI)
-            std::cout << "Unreachable\n";
-        else
-            std::cout << distances[sommet] << '\n';
-    }
-}
-
 void Graph::vider()
 {
-    adjacence.clear();
+    aretes.clear();
+    sommets.clear();
     taille = 0;
 }
